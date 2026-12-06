@@ -1,0 +1,1 @@
+# actions.whatsapp — WhatsApp window control, messaging, calling, and popup confirmation

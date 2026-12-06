@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VoxMate</title>
+<style>
+  :root {
+    --bg-main: #212121;
+    --bg-sidebar: #171717;
+    --bg-surface: #2f2f2f;
+    --bg-surface-hover: #383838;
+    --bg-user-bubble: #2f2f2f;
+    --bg-code: #0d0d0d;
+    --text-primary: #ececec;
+    --text-secondary: #b4b4b4;
+    --text-muted: #8e8ea0;
+    --vox-word-color: #ffffff;
+    --border-subtle: rgba(255, 255, 255, 0.1);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --accent-grad-start: #ff9a3c;
+    --accent-grad-mid: #ff5858;
+    --accent-grad-end: #d8238a;
+    --send-btn-bg: #ffffff;
+    --send-btn-fg: #0d0d0d;
+    --good: #10a37f;
+    --bad: #ef4444;
+    --shadow-pill: 0 8px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg-main: #ffffff;
+      --bg-sidebar: #f9f9f9;
+      --bg-surface: #f4f4f4;
+      --bg-surface-hover: #ececec;
+      --bg-user-bubble: #f4f4f4;
+      --bg-code: #f7f7f8;
+      --text-primary: #0d0d0d;
+      --text-secondary: #4b4b4b;
+      --text-muted: #6e6e80;
+      --vox-word-color: #141414;
+      --border-subtle: rgba(0, 0, 0, 0.08);
+      --border-strong: rgba(0, 0, 0, 0.15);
+      --send-btn-bg: #0d0d0d;
+      --send-btn-fg: #ffffff;
+      --shadow-pill: 0 4px 20px rgba(0, 0, 0, 0.07);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+    background: var(--bg-main); color: var(--text-primary);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .app-layout { display: flex; width: 100%; height: 100dvh; position: relative; }
+
+  .sidebar {
+    width: 260px; min-width: 260px; height: 100%;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-subtle);
+    display: flex; flex-direction: column;
+    transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 40; user-select: none;
+  }
+  .sidebar.collapsed { margin-left: -260px; }
+
+  .sidebar-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 12px 8px 12px; gap: 6px;
+  }
+
+  .nav-icon-btn {
+    width: 38px; height: 38px; border-radius: 8px; border: none;
+    background: transparent; color: var(--text-secondary);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background 0.15s, color 0.15s;
+  }
+  .nav-icon-btn:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+  .nav-icon-btn svg { width: 20px; height: 20px; }
+
+  .new-chat-row {
+    margin: 4px 10px 10px 10px; padding: 9px 10px; border-radius: 10px;
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer; color: var(--text-primary);
+    font-size: 14px; font-weight: 500; transition: background 0.15s;
+  }
+  .new-chat-row:hover { background: var(--bg-surface-hover); }
+  .new-chat-row .mini-logo-badge {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--bg-surface); border: 1px solid var(--border-subtle);
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .new-chat-row .mini-logo-badge svg { width: 20px; height: 15px; }
+  .new-chat-row .compose-icon { margin-left: auto; color: var(--text-secondary); width: 17px; height: 17px; }
+
+  .history-section-label {
+    padding: 10px 18px 6px; font-size: 11.5px; font-weight: 600;
+    color: var(--text-muted); letter-spacing: 0.02em;
+  }
+
+  .chat-list {
+    flex: 1; overflow-y: auto; padding: 0 10px 12px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .chat-list::-webkit-scrollbar { width: 5px; }
+  .chat-list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+  .chat-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 10px; border-radius: 8px;
+    font-size: 13.5px; color: var(--text-primary);
+    cursor: pointer; position: relative; transition: background 0.12s;
+  }
+  .chat-item:hover { background: var(--bg-surface-hover); }
+  .chat-item.active { background: var(--bg-surface); font-weight: 500; }
+  .chat-item-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-item-actions { display: none; align-items: center; gap: 2px; }
+  .chat-item:hover .chat-item-actions, .chat-item.active .chat-item-actions { display: inline-flex; }
+  .item-act-btn {
+    width: 24px; height: 24px; border: none; background: transparent;
+    color: var(--text-muted); border-radius: 5px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .item-act-btn:hover { color: var(--text-primary); background: var(--bg-surface-hover); }
+  .item-act-btn.del:hover { color: var(--bad); }
+  .item-act-btn svg { width: 14px; height: 14px; }
+
+  .sidebar-footer {
+    padding: 12px; border-top: 1px solid var(--border-subtle);
+    display: flex; align-items: center; gap: 10px; font-size: 13px;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; }
+  .status-dot.ok { background: var(--good); }
+  .status-dot.bad { background: var(--bad); }
+  .status-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); }
+
+  .mobile-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 35; }
+
+  .main-pane {
+    flex: 1; display: flex; flex-direction: column; height: 100dvh; min-width: 0;
+    background: var(--bg-main); position: relative;
+  }
+
+  .topbar {
+    height: 56px; padding: 0 14px;
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 6px; }
+  .brand-dropdown {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 10px; border-radius: 8px; cursor: pointer;
+    font-size: 16px; font-weight: 600; color: var(--text-primary);
+  }
+  .brand-dropdown:hover { background: var(--bg-surface); }
+  .brand-dropdown svg.brand-mark { width: 28px; height: 20px; }
+  .brand-dropdown .model-tag { font-size: 12px; font-weight: 500; color: var(--text-muted); margin-left: 2px; }
+
+  .chat-scroll {
+    flex: 1; overflow-y: auto; padding: 16px 16px 24px;
+    display: flex; flex-direction: column;
+  }
+  .chat-scroll::-webkit-scrollbar { width: 6px; }
+  .chat-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+  .empty-hero {
+    margin: auto; max-width: 680px; width: 100%;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 20px 12px;
+  }
+  .hero-logo-wrap { margin-bottom: 14px; display: flex; flex-direction: column; align-items: center; }
+  .hero-logo-svg {
+    width: 210px; height: auto; max-width: 75vw;
+    filter: drop-shadow(0 6px 18px rgba(255, 94, 85, 0.14));
+  }
+  .hero-subtitle { font-size: 22px; font-weight: 600; margin: 4px 0 22px; color: var(--text-primary); }
+  .starter-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px; width: 100%; max-width: 620px;
+  }
+  .starter-card {
+    background: transparent; border: 1px solid var(--border-subtle);
+    border-radius: 14px; padding: 12px 14px; text-align: left;
+    cursor: pointer; transition: background 0.15s, border-color 0.15s; color: var(--text-primary);
+  }
+  .starter-card:hover { background: var(--bg-surface); border-color: var(--border-strong); }
+  .starter-card-title { font-size: 13.5px; font-weight: 600; margin-bottom: 3px; }
+  .starter-card-desc { font-size: 12.5px; color: var(--text-muted); }
+
+  .messages-container {
+    width: 100%; max-width: 768px; margin: 0 auto;
+    display: flex; flex-direction: column; gap: 22px;
+  }
+
+  .msg-row { display: flex; width: 100%; }
+  .msg-row.user { justify-content: flex-end; }
+  .msg-row.assistant { justify-content: flex-start; gap: 14px; align-items: flex-start; }
+
+  .user-bubble {
+    max-width: 78%; background: var(--bg-user-bubble);
+    color: var(--text-primary); padding: 11px 16px;
+    border-radius: 20px; font-size: 15px; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .user-bubble img.attached-img {
+    display: block; max-width: 260px; max-height: 220px;
+    border-radius: 12px; margin-bottom: 8px; border: 1px solid var(--border-subtle);
+  }
+
+  .assistant-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--bg-surface); border: 1px solid var(--border-subtle);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+  }
+  .assistant-avatar svg { width: 22px; height: 16px; }
+
+  .assistant-body {
+    flex: 1; min-width: 0; font-size: 15px; line-height: 1.6;
+    color: var(--text-primary); white-space: pre-wrap; word-break: break-word;
+  }
+  .assistant-body.err { color: var(--bad); }
+
+  .intent-details {
+    margin-top: 10px; background: var(--bg-code);
+    border: 1px solid var(--border-subtle); border-radius: 10px;
+    overflow: hidden; font-size: 12.5px;
+  }
+  .intent-details summary {
+    padding: 7px 12px; cursor: pointer; color: var(--text-muted);
+    font-weight: 500; user-select: none;
+  }
+  .intent-details pre {
+    margin: 0; padding: 10px 12px; overflow-x: auto;
+    border-top: 1px solid var(--border-subtle);
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--text-secondary);
+  }
+
+  .composer-zone {
+    width: 100%; max-width: 768px; margin: 0 auto;
+    padding: 0 16px 14px; flex-shrink: 0;
+  }
+  .composer-pill {
+    background: var(--bg-surface); border: 1px solid var(--border-subtle);
+    border-radius: 26px; padding: 8px 10px 8px 12px;
+    box-shadow: var(--shadow-pill); display: flex; flex-direction: column; gap: 8px;
+    transition: border-color 0.15s;
+  }
+  .composer-pill:focus-within { border-color: var(--border-strong); }
+
+  .preview-strip { display: none; align-items: center; gap: 10px; padding: 4px 6px 2px; }
+  .preview-thumb-wrap { position: relative; display: inline-block; }
+  .preview-thumb-wrap img {
+    height: 58px; width: auto; border-radius: 10px;
+    border: 1px solid var(--border-strong); display: block;
+  }
+  .remove-img-btn {
+    position: absolute; top: -6px; right: -6px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--text-primary); color: var(--bg-main);
+    border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .remove-img-btn svg { width: 12px; height: 12px; }
+
+  .composer-row { display: flex; align-items: flex-end; gap: 8px; }
+
+  .pill-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: none;
+    background: transparent; color: var(--text-secondary);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0; transition: background 0.15s, color 0.15s, transform 0.12s;
+  }
+  .pill-btn:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+  .pill-btn svg { width: 20px; height: 20px; }
+  .pill-btn.recording {
+    background: var(--bad); color: #ffffff;
+    animation: pulseMic 1.2s infinite ease-in-out;
+  }
+  @keyframes pulseMic {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+
+  #promptInput {
+    flex: 1; max-height: 160px; min-height: 24px;
+    border: none; outline: none; background: transparent;
+    color: var(--text-primary); font-size: 15px; line-height: 1.5;
+    resize: none; padding: 6px 4px; font-family: inherit;
+  }
+  #promptInput::placeholder { color: var(--text-muted); }
+
+  .send-circle-btn {
+    width: 34px; height: 34px; border-radius: 50%; border: none;
+    background: var(--send-btn-bg); color: var(--send-btn-fg);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0; transition: opacity 0.15s, transform 0.12s;
+  }
+  .send-circle-btn:disabled { opacity: 0.32; cursor: default; }
+  .send-circle-btn svg { width: 17px; height: 17px; }
+
+  .footer-caption { text-align: center; font-size: 11.5px; color: var(--text-muted); margin-top: 8px; }
+
+  @media (max-width: 768px) {
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0;
+      margin-left: 0 !important; transform: translateX(0);
+      box-shadow: 8px 0 24px rgba(0, 0, 0, 0.45);
+    }
+    .sidebar.collapsed { transform: translateX(-100%); box-shadow: none; }
+    .mobile-backdrop.show { display: block; }
+    .starter-grid { grid-template-columns: 1fr; }
+    .user-bubble { max-width: 88%; }
+    .hero-logo-svg { width: 185px; }
+    .hero-subtitle { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+  <defs>
+    <linearGradient id="voxMateGrad" x1="0%" y1="30%" x2="100%" y2="70%">
+      <stop offset="0%" stop-color="#FF9A3E"/>
+      <stop offset="48%" stop-color="#FF5E55"/>
+      <stop offset="100%" stop-color="#D9238A"/>
+    </linearGradient>
+    <linearGradient id="voxMateTextGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F27244"/>
+      <stop offset="100%" stop-color="#E05A47"/>
+    </linearGradient>
+
+    <symbol id="voxmate-mark" viewBox="0 0 260 155">
+      <path d="M 38 66 A 56 56 0 0 1 134 39" fill="none" stroke="url(#voxMateGrad)" stroke-width="11" stroke-linecap="round"/>
+      <path d="M 38 88 L 49 111 L 41 136 L 69 124 A 56 56 0 0 0 86 129" fill="none" stroke="url(#voxMateGrad)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 136 24 A 56 56 0 0 1 215 66" fill="none" stroke="url(#voxMateGrad)" stroke-width="11" stroke-linecap="round"/>
+      <path d="M 215 88 A 56 56 0 0 1 99 121" fill="none" stroke="url(#voxMateGrad)" stroke-width="11" stroke-linecap="round"/>
+      <circle cx="38" cy="77" r="14.5" fill="url(#voxMateGrad)"/>
+      <circle cx="215" cy="77" r="14.5" fill="url(#voxMateGrad)"/>
+      <path d="M 46 77 H 78 L 89 47 L 105 97 L 122 54 L 136 86 L 151 47 L 164 77 H 206" fill="none" stroke="url(#voxMateGrad)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 133 105 Q 158 122 181 102" fill="none" stroke="url(#voxMateGrad)" stroke-width="10" stroke-linecap="round"/>
+    </symbol>
+
+    <symbol id="voxmate-full-logo" viewBox="0 0 320 225">
+      <g transform="translate(30, 4)">
+        <use href="#voxmate-mark" width="260" height="155"/>
+      </g>
+      <text x="160" y="206" text-anchor="middle" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="46" letter-spacing="-0.5">
+        <tspan fill="var(--vox-word-color)" font-weight="800">Vox</tspan><tspan fill="url(#voxMateTextGrad)" font-weight="500">Mate</tspan>
+      </text>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app-layout">
+  <div id="mobileBackdrop" class="mobile-backdrop"></div>
+
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <button id="closeSidebarBtn" class="nav-icon-btn" title="Toggle sidebar" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>
+        </svg>
+      </button>
+      <button id="topNewChatBtn" class="nav-icon-btn" title="New chat" aria-label="New chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+        </svg>
+      </button>
+    </div>
+
+    <div id="newChatRow" class="new-chat-row" role="button" tabindex="0">
+      <span class="mini-logo-badge">
+        <svg><use href="#voxmate-mark"/></svg>
+      </span>
+      <span>VoxMate</span>
+      <svg class="compose-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+      </svg>
+    </div>
+
+    <div class="history-section-label">Previous Chats</div>
+    <div id="chatList" class="chat-list"></div>
+
+    <div class="sidebar-footer">
+      <span id="statusDot" class="status-dot"></span>
+      <span id="statusText" class="status-label">Connecting…</span>
+    </div>
+  </aside>
+
+  <div class="main-pane">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="openSidebarBtn" class="nav-icon-btn" title="Open sidebar" aria-label="Open sidebar" style="display:none">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>
+          </svg>
+        </button>
+        <div id="brandHeaderBtn" class="brand-dropdown" title="Start a new chat">
+          <svg class="brand-mark"><use href="#voxmate-mark"/></svg>
+          <span>VoxMate</span>
+          <span id="headerModelTag" class="model-tag">Desktop Agent</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="chatScroll" class="chat-scroll">
+      <div id="emptyHero" class="empty-hero">
+        <div class="hero-logo-wrap">
+          <svg class="hero-logo-svg" viewBox="0 0 320 225" role="img" aria-label="VoxMate Logo">
+            <use href="#voxmate-full-logo"/>
+          </svg>
+        </div>
+        <div class="hero-subtitle">What can I do for you today?</div>
+
+        <div class="starter-grid">
+          <button type="button" class="starter-card" data-prompt="Open Notepad">
+            <div class="starter-card-title">Launch an application</div>
+            <div class="starter-card-desc">Open Notepad directly from system files</div>
+          </button>
+          <button type="button" class="starter-card" data-prompt="Create an Excel file named Monthly_Budget with columns Item, Category, and Cost">
+            <div class="starter-card-title">Build an Excel sheet</div>
+            <div class="starter-card-desc">Generate a formatted .xlsx spreadsheet</div>
+          </button>
+          <button type="button" class="starter-card" data-prompt="Open Firefox and search for mere sanam song">
+            <div class="starter-card-title">Search the web</div>
+            <div class="starter-card-desc">Open browser results for any topic</div>
+          </button>
+          <button type="button" class="starter-card" data-prompt="Create a Word document titled Project Summary with a short overview paragraph">
+            <div class="starter-card-title">Draft a Word document</div>
+            <div class="starter-card-desc">Save and open a .docx report automatically</div>
+          </button>
+        </div>
+      </div>
+
+      <div id="messagesContainer" class="messages-container" style="display:none"></div>
+    </main>
+
+    <div class="composer-zone">
+      <div class="composer-pill">
+        <div id="previewStrip" class="preview-strip">
+          <div class="preview-thumb-wrap">
+            <img id="previewImage" src="" alt="Attached preview">
+            <button id="clearImageBtn" type="button" class="remove-img-btn" title="Remove image" aria-label="Remove image">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="composer-row">
+          <input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none">
+          <button id="attachBtn" type="button" class="pill-btn" title="Attach image" aria-label="Attach image">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+            </svg>
+          </button>
+
+          <textarea id="promptInput" rows="1" maxlength="2000" placeholder="Message VoxMate…"></textarea>
+
+          <button id="micBtn" type="button" class="pill-btn" title="Hold to talk" aria-label="Hold to talk">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+          </button>
+
+          <button id="sendBtn" type="button" class="send-circle-btn" disabled title="Send command" aria-label="Send command">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="footer-caption">VoxMate can automate desktop actions. Verify important calls and emails.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const STORAGE_KEY       = "voxmate_sessions_v2";
+const TOKEN_STORAGE_KEY = "voxmate_api_token";
+const MAX_PROMPT_LENGTH = 2000;
+const MAX_IMAGE_BYTES   = 5 * 1024 * 1024;
+const ALLOWED_IMG_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+const MIN_CMD_INTERVAL  = 600;
+
+function getSecurityHeaders() {
+  const headers = {
+    "X-VoxMate-Request": "1",
+    "X-Requested-With": "VoxMateWebClient"
+  };
+  try {
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (token && token.trim()) {
+      headers["X-VoxMate-Token"] = token.trim();
+    }
+  } catch {}
+  return headers;
+}
+
+let lastCommandAt = 0;
+let busy = false;
+let currentImageDataUrl = null;
+let currentImageB64 = null;
+let mediaRecorder = null;
+let audioChunks = [];
+let recordingStream = null;
+
+const sidebar           = document.getElementById("sidebar");
+const mobileBackdrop    = document.getElementById("mobileBackdrop");
+const closeSidebarBtn   = document.getElementById("closeSidebarBtn");
+const openSidebarBtn    = document.getElementById("openSidebarBtn");
+const topNewChatBtn     = document.getElementById("topNewChatBtn");
+const newChatRow        = document.getElementById("newChatRow");
+const brandHeaderBtn    = document.getElementById("brandHeaderBtn");
+const chatList          = document.getElementById("chatList");
+const statusDot         = document.getElementById("statusDot");
+const statusText        = document.getElementById("statusText");
+const headerModelTag    = document.getElementById("headerModelTag");
+
+const chatScroll        = document.getElementById("chatScroll");
+const emptyHero         = document.getElementById("emptyHero");
+const messagesContainer = document.getElementById("messagesContainer");
+
+const previewStrip      = document.getElementById("previewStrip");
+const previewImage      = document.getElementById("previewImage");
+const clearImageBtn     = document.getElementById("clearImageBtn");
+const imageInput        = document.getElementById("imageInput");
+const attachBtn         = document.getElementById("attachBtn");
+const promptInput       = document.getElementById("promptInput");
+const micBtn            = document.getElementById("micBtn");
+const sendBtn           = document.getElementById("sendBtn");
+
+let sessions = loadSessions();
+let activeSessionId = sessions.length > 0 ? sessions[0].id : null;
+
+function loadSessions() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveSessions() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.slice(0, 60)));
+  } catch {}
+}
+
+function deriveChatTitle(text, intent) {
+  const cleaned = (text || "").replace(/\s+/g, " ").trim();
+  if (intent && typeof intent.action === "string") {
+    if (intent.action === "open_app" && intent.app_name) return "Open " + intent.app_name;
+    if (intent.action === "whatsapp_call" && intent.contact) return "Call " + intent.contact;
+    if (intent.action === "send_whatsapp" && intent.contact) return "WhatsApp " + intent.contact;
+    if (intent.action === "send_email" && intent.to) return "Email to " + intent.to;
+    if (intent.action === "create_word_doc" && (intent.title || intent.filename)) {
+      return "Word: " + (intent.title || intent.filename);
+    }
+    if (intent.action === "create_excel" && intent.filename) return "Excel: " + intent.filename;
+    if (intent.action === "web_search" && intent.query) return "Search: " + intent.query;
+  }
+  if (!cleaned) return "Image Analysis";
+  return cleaned.length > 34 ? cleaned.slice(0, 34) + "…" : cleaned;
+}
+
+function getActiveSession() {
+  return sessions.find((s) => s.id === activeSessionId) || null;
+}
+
+function createNewSession() {
+  activeSessionId = null;
+  renderSidebar();
+  renderActiveConversation();
+  if (window.innerWidth <= 768) toggleSidebar(false);
+  promptInput.focus();
+}
+
+function ensureSessionForMessage(initialText) {
+  let sess = getActiveSession();
+  if (!sess) {
+    sess = {
+      id: "chat_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+      title: deriveChatTitle(initialText, null),
+      autoTitled: true,
+      updatedAt: Date.now(),
+      messages: []
+    };
+    sessions.unshift(sess);
+    activeSessionId = sess.id;
+  }
+  return sess;
+}
+
+function renderSidebar() {
+  chatList.textContent = "";
+  sessions.forEach((sess) => {
+    const row = document.createElement("div");
+    row.className = "chat-item" + (sess.id === activeSessionId ? " active" : "");
+
+    const titleSpan = document.createElement("span");
+    titleSpan.className = "chat-item-title";
+    titleSpan.textContent = sess.title || "Untitled Chat";
+    row.appendChild(titleSpan);
+
+    const actions = document.createElement("div");
+    actions.className = "chat-item-actions";
+
+    const renBtn = document.createElement("button");
+    renBtn.type = "button";
+    renBtn.className = "item-act-btn";
+    renBtn.title = "Rename chat title";
+    renBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+    renBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const nextTitle = window.prompt("Enter a title for this chat:", sess.title || "");
+      if (nextTitle && nextTitle.trim()) {
+        sess.title = nextTitle.trim().slice(0, 60);
+        sess.autoTitled = false;
+        saveSessions();
+        renderSidebar();
+      }
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "item-act-btn del";
+    delBtn.title = "Delete chat";
+    delBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+    delBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      sessions = sessions.filter((x) => x.id !== sess.id);
+      if (activeSessionId === sess.id) {
+        activeSessionId = sessions.length > 0 ? sessions[0].id : null;
+      }
+      saveSessions();
+      renderSidebar();
+      renderActiveConversation();
+    });
+
+    actions.appendChild(renBtn);
+    actions.appendChild(delBtn);
+    row.appendChild(actions);
+
+    row.addEventListener("click", () => {
+      activeSessionId = sess.id;
+      renderSidebar();
+      renderActiveConversation();
+      if (window.innerWidth <= 768) toggleSidebar(false);
+    });
+
+    chatList.appendChild(row);
+  });
+}
+
+function renderActiveConversation() {
+  messagesContainer.textContent = "";
+  const sess = getActiveSession();
+
+  if (!sess || !Array.isArray(sess.messages) || sess.messages.length === 0) {
+    emptyHero.style.display = "flex";
+    messagesContainer.style.display = "none";
+    return;
+  }
+
+  emptyHero.style.display = "none";
+  messagesContainer.style.display = "flex";
+
+  sess.messages.forEach((m) => appendMessageNode(m));
+  chatScroll.scrollTop = chatScroll.scrollHeight;
+}
+
+function appendMessageNode(msg) {
+  const row = document.createElement("div");
+
+  if (msg.role === "user") {
+    row.className = "msg-row user";
+    const bubble = document.createElement("div");
+    bubble.className = "user-bubble";
+
+    if (msg.imageDataUrl && msg.imageDataUrl.startsWith("data:image/")) {
+      const img = document.createElement("img");
+      img.className = "attached-img";
+      img.src = msg.imageDataUrl;
+      img.alt = "Attached user upload";
+      bubble.appendChild(img);
+    }
+
+    const txt = document.createElement("div");
+    txt.textContent = msg.text || "";
+    bubble.appendChild(txt);
+    row.appendChild(bubble);
+  } else {
+    row.className = "msg-row assistant";
+
+    const avatar = document.createElement("div");
+    avatar.className = "assistant-avatar";
+    avatar.innerHTML = '<svg><use href="#voxmate-mark"/></svg>';
+
+    const body = document.createElement("div");
+    body.className = "assistant-body" + (msg.isError ? " err" : "");
+    body.textContent = msg.text || "";
+
+    if (msg.intent && typeof msg.intent === "object") {
+      const details = document.createElement("details");
+      details.className = "intent-details";
+      const summary = document.createElement("summary");
+      summary.textContent = "Action payload (" + (msg.intent.action || "intent") + ")";
+      const pre = document.createElement("pre");
+      pre.textContent = JSON.stringify(msg.intent, null, 2);
+      details.appendChild(summary);
+      details.appendChild(pre);
+      body.appendChild(details);
+    }
+
+    row.appendChild(avatar);
+    row.appendChild(body);
+  }
+
+  messagesContainer.appendChild(row);
+  chatScroll.scrollTop = chatScroll.scrollHeight;
+}
+
+function pushMessageToSession(sess, msgObj) {
+  sess.messages.push(msgObj);
+  sess.updatedAt = Date.now();
+  saveSessions();
+  if (emptyHero.style.display !== "none") {
+    emptyHero.style.display = "none";
+    messagesContainer.style.display = "flex";
+  }
+  appendMessageNode(msgObj);
+}
+
+function toggleSidebar(forceOpen) {
+  const isCollapsed = sidebar.classList.contains("collapsed");
+  const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : isCollapsed;
+
+  if (shouldOpen) {
+    sidebar.classList.remove("collapsed");
+    openSidebarBtn.style.display = "none";
+    if (window.innerWidth <= 768) mobileBackdrop.classList.add("show");
+  } else {
+    sidebar.classList.add("collapsed");
+    openSidebarBtn.style.display = "inline-flex";
+    mobileBackdrop.classList.remove("show");
+  }
+}
+
+closeSidebarBtn.addEventListener("click", () => toggleSidebar(false));
+openSidebarBtn.addEventListener("click", () => toggleSidebar(true));
+mobileBackdrop.addEventListener("click", () => toggleSidebar(false));
+topNewChatBtn.addEventListener("click", createNewSession);
+newChatRow.addEventListener("click", createNewSession);
+brandHeaderBtn.addEventListener("click", createNewSession);
+
+if (window.innerWidth <= 768) {
+  toggleSidebar(false);
+}
+
+function updateSendState() {
+  const hasText = promptInput.value.trim().length > 0;
+  sendBtn.disabled = busy || (!hasText && !currentImageB64);
+}
+
+function autoResizeTextarea() {
+  promptInput.style.height = "auto";
+  promptInput.style.height = Math.min(promptInput.scrollHeight, 160) + "px";
+  updateSendState();
+}
+
+promptInput.addEventListener("input", autoResizeTextarea);
+attachBtn.addEventListener("click", () => imageInput.click());
+
+imageInput.addEventListener("change", (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+
+  if (!ALLOWED_IMG_TYPES.has(file.type)) {
+    alert("Only PNG, JPEG, WEBP, or GIF images are allowed.");
+    imageInput.value = "";
+    return;
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    alert("Image size must be under 5 MB.");
+    imageInput.value = "";
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const dataUrl = String(ev.target.result || "");
+    const parts = dataUrl.split(",");
+    if (parts.length < 2) return;
+    currentImageDataUrl = dataUrl;
+    currentImageB64 = parts[1];
+    previewImage.src = dataUrl;
+    previewStrip.style.display = "flex";
+    updateSendState();
+  };
+  reader.readAsDataURL(file);
+});
+
+function clearAttachedImage() {
+  currentImageDataUrl = null;
+  currentImageB64 = null;
+  imageInput.value = "";
+  previewStrip.style.display = "none";
+  updateSendState();
+}
+
+clearImageBtn.addEventListener("click", clearAttachedImage);
+
+function setBusy(state) {
+  busy = state;
+  promptInput.disabled = state;
+  updateSendState();
+}
+
+async function checkHealth() {
+  try {
+    const r = await fetch("/api/health", { headers: getSecurityHeaders() });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const h = await r.json();
+    statusDot.classList.remove("bad");
+    statusDot.classList.add("ok");
+    statusText.textContent = "Agent Ready";
+    if (h.cloud_model) headerModelTag.textContent = h.cloud_model;
+  } catch {
+    statusDot.classList.remove("ok");
+    statusDot.classList.add("bad");
+    statusText.textContent = "Backend Offline";
+  }
+}
+
+async function sendCommand(rawText) {
+  const now = Date.now();
+  if (busy || now - lastCommandAt < MIN_CMD_INTERVAL) return;
+
+  const trimmed = (rawText || "").trim().slice(0, MAX_PROMPT_LENGTH);
+  const finalPrompt = trimmed || (currentImageB64 ? "Describe this image." : "");
+  if (!finalPrompt) return;
+
+  lastCommandAt = now;
+  setBusy(true);
+
+  const sess = ensureSessionForMessage(finalPrompt);
+  const historySlice = sess.messages
+    .slice(-8)
+    .map((m) => ({
+      role: m.role === "assistant" ? "assistant" : "user",
+      text: String(m.text || "").slice(0, 1500)
+    }))
+    .filter((m) => m.text.length > 0);
+
+  const attachedUrlCopy = currentImageDataUrl;
+  const attachedB64Copy = currentImageB64;
+
+  clearAttachedImage();
+  promptInput.value = "";
+  autoResizeTextarea();
+
+  pushMessageToSession(sess, {
+    role: "user",
+    text: finalPrompt,
+    imageDataUrl: attachedUrlCopy || null
+  });
+  renderSidebar();
+
+  const payload = {
+    text: finalPrompt,
+    history: historySlice
+  };
+  if (attachedB64Copy) payload.image_b64 = attachedB64Copy;
+
+  try {
+    const r = await fetch("/api/command", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getSecurityHeaders()
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await r.json();
+
+    if (!r.ok || !data.ok) {
+      pushMessageToSession(sess, {
+        role: "assistant",
+        text: data.message || data.detail || data.error || "Unable to complete that command.",
+        isError: true
+      });
+      return;
+    }
+
+    if (sess.autoTitled && sess.messages.length <= 2 && data.intent) {
+      sess.title = deriveChatTitle(finalPrompt, data.intent);
+      saveSessions();
+      renderSidebar();
+    }
+
+    let replyText = "";
+    if (data.intent && data.intent.action === "general_chat") {
+      replyText = data.intent.response || "(Empty response)";
+    } else if (data.output && data.output.trim()) {
+      replyText = data.output.trim();
+    } else {
+      replyText = "Completed action: " + ((data.intent && data.intent.action) || "command");
+    }
+
+    pushMessageToSession(sess, {
+      role: "assistant",
+      text: replyText,
+      intent: data.intent || null,
+      isError: false
+    });
+  } catch {
+    pushMessageToSession(sess, {
+      role: "assistant",
+      text: "Network error communicating with local VoxMate server.",
+      isError: true
+    });
+  } finally {
+    setBusy(false);
+    promptInput.focus();
+  }
+}
+
+promptInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    if (promptInput.value.trim() || currentImageB64) {
+      sendCommand(promptInput.value);
+    }
+  }
+});
+
+sendBtn.addEventListener("click", () => {
+  if (promptInput.value.trim() || currentImageB64) {
+    sendCommand(promptInput.value);
+  }
+});
+
+document.querySelectorAll(".starter-card").forEach((card) => {
+  card.addEventListener("click", () => {
+    const p = card.getAttribute("data-prompt");
+    if (p) sendCommand(p);
+  });
+});
+
+async function startRecording() {
+  if (busy || mediaRecorder) return;
+  try {
+    recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    alert("Microphone permission denied or unavailable.");
+    return;
+  }
+  audioChunks = [];
+  mediaRecorder = new MediaRecorder(recordingStream);
+  mediaRecorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) audioChunks.push(e.data);
+  };
+
+  mediaRecorder.onstop = async () => {
+    const blob = new Blob(audioChunks, { type: "audio/webm" });
+    audioChunks = [];
+    micBtn.classList.remove("recording");
+
+    if (recordingStream) {
+      recordingStream.getTracks().forEach((t) => t.stop());
+      recordingStream = null;
+    }
+    mediaRecorder = null;
+
+    if (blob.size < 1000) return;
+
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", blob, "recording.webm");
+      const r = await fetch("/api/voice", {
+        method: "POST",
+        headers: getSecurityHeaders(),
+        body: fd
+      });
+      const data = await r.json();
+      if (r.ok && data.ok && data.text) {
+        promptInput.value = data.text;
+        autoResizeTextarea();
+        promptInput.focus();
+      }
+    } catch {} finally {
+      setBusy(false);
+    }
+  };
+
+  mediaRecorder.start();
+  micBtn.classList.add("recording");
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    mediaRecorder.stop();
+  }
+}
+
+micBtn.addEventListener("mousedown", startRecording);
+micBtn.addEventListener("touchstart", (e) => { e.preventDefault(); startRecording(); });
+micBtn.addEventListener("mouseup", stopRecording);
+micBtn.addEventListener("mouseleave", stopRecording);
+micBtn.addEventListener("touchend", (e) => { e.preventDefault(); stopRecording(); });
+
+renderSidebar();
+renderActiveConversation();
+checkHealth();
+setInterval(checkHealth, 15000);
+promptInput.focus();
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+# core — Configuration, shared utilities, and intent dispatching for VoxMate

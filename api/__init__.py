@@ -1,0 +1,1 @@
+# api — Hardened FastAPI server, security middleware, and request schemas for VoxMate

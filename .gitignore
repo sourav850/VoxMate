@@ -1,0 +1,40 @@
+# Secrets & Environment Variables
+.env
+.env.*
+!.env.example
+
+# Python Bytecode & Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Logs, Databases & Temporary Audio/Media
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.wav
+*.webm
+*.mp3
+
+# Local Models & Generated Output
+models/
+AgentOutput/
+
+# IDEs & OS Artifacts
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+Desktop.ini
+.DS_Store

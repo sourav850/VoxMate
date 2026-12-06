@@ -1,0 +1,48 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in VoxMate
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report an issue with VoxMate!
+  - type: textarea
+    id: bug-description
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what happened.
+      placeholder: VoxMate failed when I tried to...
+    validations:
+      required: true
+  - type: dropdown
+    id: run-mode
+    attributes:
+      label: Mode
+      description: Which interface were you using?
+      options:
+        - Web UI (python main.py)
+        - Terminal CLI (python main.py --cli)
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction-steps
+    attributes:
+      label: Steps To Reproduce
+      description: Exact steps to reproduce the issue.
+      placeholder: |
+        1. Start VoxMate with `python main.py`
+        2. Enter or speak the command "..."
+        3. Observe the error
+    validations:
+      required: true
+  - type: textarea
+    id: environment-info
+    attributes:
+      label: System & Environment Info
+      description: Windows version, Python version, and configured models (do NOT paste API keys).
+      placeholder: Windows 11, Python 3.12, Groq llama/gpt-oss model
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console Output / Error Logs
+      description: Paste any terminal traceback or error message (remove personal emails/paths first).

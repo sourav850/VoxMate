@@ -1,0 +1,1 @@
+# cli — Terminal interface for push-to-talk and typed VoxMate commands
